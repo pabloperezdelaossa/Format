@@ -1,0 +1,845 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test - Localización de Estructuras Anatómicas (T01)</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #8B4513 0%, #D2691E 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+
+        header {
+            background: linear-gradient(135deg, #8B4513 0%, #D2691E 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        header h1 {
+            font-size: 2em;
+            margin-bottom: 10px;
+        }
+
+        header p {
+            opacity: 0.9;
+        }
+
+        .quiz-info {
+            background: #f8f9fa;
+            padding: 15px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #e9ecef;
+        }
+
+        .progress-bar {
+            flex: 1;
+            margin-right: 20px;
+            height: 8px;
+            background: #e9ecef;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #8B4513, #D2691E);
+            transition: width 0.3s ease;
+        }
+
+        .score-display {
+            font-weight: bold;
+            color: #8B4513;
+        }
+
+        .question-container {
+            padding: 30px;
+            display: none;
+        }
+
+        .question-container.active {
+            display: block;
+            animation: fadeIn 0.5s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .question-number {
+            color: #8B4513;
+            font-weight: bold;
+            margin-bottom: 10px;
+            font-size: 0.9em;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .question-text {
+            font-size: 1.3em;
+            color: #333;
+            margin-bottom: 25px;
+            line-height: 1.5;
+        }
+
+        .options {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .option {
+            background: #f8f9fa;
+            border: 2px solid #e9ecef;
+            border-radius: 12px;
+            padding: 18px 20px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .option:hover {
+            background: #e9ecef;
+            border-color: #8B4513;
+            transform: translateX(5px);
+        }
+
+        .option.selected {
+            background: #8B4513;
+            color: white;
+            border-color: #8B4513;
+        }
+
+        .option.correct {
+            background: #28a745;
+            color: white;
+            border-color: #28a745;
+        }
+
+        .option.incorrect {
+            background: #dc3545;
+            color: white;
+            border-color: #dc3545;
+        }
+
+        .option.disabled {
+            pointer-events: none;
+        }
+
+        .option-letter {
+            font-weight: bold;
+            min-width: 30px;
+            height: 30px;
+            background: rgba(139, 69, 19, 0.2);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.9em;
+        }
+
+        .option.selected .option-letter,
+        .option.correct .option-letter,
+        .option.incorrect .option-letter {
+            background: rgba(255,255,255,0.3);
+        }
+
+        .feedback {
+            margin-top: 20px;
+            padding: 20px;
+            border-radius: 12px;
+            display: none;
+        }
+
+        .feedback.show {
+            display: block;
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .feedback.correct {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .feedback.incorrect {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .controls {
+            padding: 20px 30px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        button {
+            background: linear-gradient(135deg, #8B4513 0%, #D2691E 100%);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 25px;
+            font-size: 1em;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 600;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(139, 69, 19, 0.4);
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        button.secondary {
+            background: #6c757d;
+        }
+
+        .start-screen, .end-screen {
+            padding: 50px 30px;
+            text-align: center;
+        }
+
+        .start-screen h2, .end-screen h2 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 1.8em;
+        }
+
+        .start-screen p, .end-screen p {
+            color: #666;
+            margin-bottom: 30px;
+            line-height: 1.6;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 20px;
+            margin: 30px 0;
+        }
+
+        .stat-card {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 12px;
+            border: 2px solid #e9ecef;
+        }
+
+        .stat-value {
+            font-size: 2.5em;
+            font-weight: bold;
+            color: #8B4513;
+        }
+
+        .stat-label {
+            color: #666;
+            margin-top: 5px;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        @media (max-width: 600px) {
+            .question-text {
+                font-size: 1.1em;
+            }
+            
+            .quiz-info {
+                flex-direction: column;
+                gap: 10px;
+            }
+            
+            .progress-bar {
+                margin-right: 0;
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🫀 Test: Localización de Estructuras Anatómicas</h1>
+            <p>T01 - Anatomía, Planos, Posiciones y Cavidades Corporales</p>
+        </header>
+
+        <!-- Pantalla de inicio -->
+        <div class="start-screen" id="startScreen">
+            <h2>¿Preparado para el test?</h2>
+            <p>Este cuestionario contiene 30 preguntas sobre anatomía: posición anatómica, planos corporales, ejes, movimientos, regiones y cavidades corporales. Las opciones se muestran en orden aleatorio. ¡Buena suerte!</p>
+            <button onclick="startQuiz()">Comenzar Test</button>
+        </div>
+
+        <!-- Pantalla del cuestionario -->
+        <div class="quiz-content hidden" id="quizContent">
+            <div class="quiz-info">
+                <div class="progress-bar">
+                    <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+                </div>
+                <div class="score-display">
+                    <span id="currentQuestion">1</span> / <span id="totalQuestions">30</span>
+                </div>
+            </div>
+
+            <div id="questionsContainer"></div>
+
+            <div class="controls">
+                <button class="secondary" onclick="previousQuestion()" id="prevBtn" disabled>Anterior</button>
+                <button onclick="nextQuestion()" id="nextBtn" disabled>Siguiente</button>
+            </div>
+        </div>
+
+        <!-- Pantalla final -->
+        <div class="end-screen hidden" id="endScreen">
+            <h2>¡Test completado! 🎉</h2>
+            <div class="stats">
+                <div class="stat-card">
+                    <div class="stat-value" id="finalScore">0</div>
+                    <div class="stat-label">Puntuación</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="correctAnswers">0</div>
+                    <div class="stat-label">Correctas</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="percentage">0%</div>
+                    <div class="stat-label">Porcentaje</div>
+                </div>
+            </div>
+            <p id="finalMessage"></p>
+            <button onclick="restartQuiz()">Reiniciar Test</button>
+        </div>
+    </div>
+
+    <script>
+        // Base de datos de preguntas (primera opción siempre es la correcta)
+        const questionsData = [
+            {
+                question: "¿Qué estudia la anatomía?",
+                options: [
+                    "Las estructuras internas y externas del cuerpo y la relación entre ellas",
+                    "Solo las estructuras externas del cuerpo humano y la relación entre ellas",
+                    "Las funciones de los órganos y sistemas y la relación entre ellos",
+                    "Las enfermedades que afectan al cuerpo"
+                ]
+            },
+            {
+                question: "¿Cuál es la posición de las palmas de las manos en la posición anatómica?",
+                options: [
+                    "Mirando hacia el observador con los dedos hacia abajo",
+                    "Mirando hacia el cuerpo con los dedos hacia arriba",
+                    "Mirando hacia el observador apoyadas sobre los muslos",
+                    "Mirando hacia el cuerpo cruzadas sobre el abdomen"
+                ]
+            },
+            {
+                question: "¿Cómo se denomina la posición horizontal cuando el cuerpo está boca arriba?",
+                options: [
+                    "Decúbito supino",
+                    "Decúbito prono",
+                    "Decúbito lateral",
+                    "Bipedestación"
+                ]
+            },
+            {
+                question: "¿Cómo se denomina la posición horizontal cuando el cuerpo está boca abajo?",
+                options: [
+                    "Decúbito prono",
+                    "Decúbito supino",
+                    "Decúbito lateral",
+                    "Decúbito latero-ventral"
+                ]
+            },
+            {
+                question: "¿Qué dirección tiene el eje sagital?",
+                options: [
+                    "Horizontal de adelante hacia atrás",
+                    "Vertical de arriba hacia abajo",
+                    "Horizontal de lado a lado",
+                    "Oblicua y combinada"
+                ]
+            },
+            {
+                question: "¿Cómo se denomina el eje que tiene dirección vertical desde la parte más alta del cráneo?",
+                options: [
+                    "Eje craneocaudal",
+                    "Eje sagital",
+                    "Eje transverso",
+                    "Eje oblicuo"
+                ]
+            },
+            {
+                question: "¿Qué plano divide el cuerpo en dos mitades derecha e izquierda simétricas?",
+                options: [
+                    "Plano sagital",
+                    "Plano oblicuo",
+                    "Plano coronal",
+                    "Plano axial"
+                ]
+            },
+            {
+                question: "¿Qué plano divide el cuerpo en mitad anterior y mitad posterior?",
+                options: [
+                    "Plano coronal",
+                    "Plano sagital",
+                    "Plano axial",
+                    "Plano oblicuo"
+                ]
+            },
+            {
+                question: "¿Qué plano divide al cuerpo en secciones superior e inferior?",
+                options: [
+                    "Plano axial",
+                    "Plano sagital",
+                    "Plano coronal",
+                    "Plano oblicuo"
+                ]
+            },
+            {
+                question: "¿Qué término designa la superficie posterior del pie?",
+                options: [
+                    "Plantar",
+                    "Dorsal",
+                    "Palmar",
+                    "Ventral"
+                ]
+            },
+            {
+                question: "¿Qué término designa la superficie anterior del pie?",
+                options: [
+                    "Dorsal del pie",
+                    "Plantar del pie",
+                    "Palmar del pie",
+                    "Ventral del pie"
+                ]
+            },
+            {
+                question: "¿Qué término designa la superficie posterior de la mano?",
+                options: [
+                    "Dorso de la mano",
+                    "Palma de la mano",
+                    "Plantar de la mano",
+                    "Ventral de la mano"
+                ]
+            },
+            {
+                question: "¿Qué movimiento reduce el ángulo de una articulación?",
+                options: [
+                    "Flexión",
+                    "Extensión",
+                    "Abducción",
+                    "Aducción"
+                ]
+            },
+            {
+                question: "¿Qué movimiento amplía el ángulo de una articulación?",
+                options: [
+                    "Extensión",
+                    "Flexión",
+                    "Abducción",
+                    "Rotación"
+                ]
+            },
+            {
+                question: "¿Qué movimiento aleja una parte del cuerpo de la línea media?",
+                options: [
+                    "Abducción",
+                    "Aducción",
+                    "Flexión",
+                    "Extensión"
+                ]
+            },
+            {
+                question: "¿Qué movimiento acerca una parte del cuerpo a la línea media?",
+                options: [
+                    "Aducción",
+                    "Abducción",
+                    "Flexión",
+                    "Extensión"
+                ]
+            },
+            {
+                question: "¿Qué movimiento rota el antebrazo para que la palma mire hacia abajo?",
+                options: [
+                    "Pronación",
+                    "Supinación",
+                    "Flexión",
+                    "Extensión"
+                ]
+            },
+            {
+                question: "¿Qué movimiento rota el antebrazo para que la palma mire hacia arriba?",
+                options: [
+                    "Supinación",
+                    "Pronación",
+                    "Flexión",
+                    "Extensión"
+                ]
+            },
+            {
+                question: "¿Qué movimiento del pie hace que la planta mire hacia la línea media?",
+                options: [
+                    "Inversión",
+                    "Eversión",
+                    "Flexión",
+                    "Extensión"
+                ]
+            },
+            {
+                question: "¿Qué movimiento del pie hace que la planta se aleje de la línea media?",
+                options: [
+                    "Eversión",
+                    "Inversión",
+                    "Flexión",
+                    "Extensión"
+                ]
+            },
+            {
+                question: "¿Qué cavidad corporal acolcha y protege el sistema nervioso central?",
+                options: [
+                    "Cavidad dorsal",
+                    "Cavidad ventral",
+                    "Cavidad torácica",
+                    "Cavidad abdominopélvica"
+                ]
+            },
+            {
+                question: "¿Qué cavidad contiene el encéfalo?",
+                options: [
+                    "Cavidad craneal",
+                    "Cavidad vertebral",
+                    "Cavidad torácica",
+                    "Cavidad pericárdica"
+                ]
+            },
+            {
+                question: "¿Qué cavidad contiene la médula espinal?",
+                options: [
+                    "Cavidad vertebral",
+                    "Cavidad craneal",
+                    "Cavidad torácica",
+                    "Cavidad pleural"
+                ]
+            },
+            {
+                question: "¿Qué cavidad alberga los pulmones derecho e izquierdo?",
+                options: [
+                    "Cavidades pleurales",
+                    "Cavidad pericárdica",
+                    "Cavidad abdominal",
+                    "Cavidad craneal"
+                ]
+            },
+            {
+                question: "¿Qué cavidad alberga el corazón?",
+                options: [
+                    "Cavidad pericárdica",
+                    "Cavidad pleural",
+                    "Cavidad abdominal",
+                    "Cavidad vertebral"
+                ]
+            },
+            {
+                question: "¿Qué membrana serosa recubre los pulmones?",
+                options: [
+                    "Pleura visceral",
+                    "Pleura parietal",
+                    "Pericardio visceral",
+                    "Peritoneo visceral"
+                ]
+            },
+            {
+                question: "¿Qué membrana serosa recubre el corazón?",
+                options: [
+                    "Pericardio visceral",
+                    "Pericardio parietal",
+                    "Pleura visceral",
+                    "Peritoneo visceral"
+                ]
+            },
+            {
+                question: "¿Qué membrana serosa recubre los órganos abdominales?",
+                options: [
+                    "Peritoneo visceral",
+                    "Peritoneo parietal",
+                    "Pleura visceral",
+                    "Pericardio visceral"
+                ]
+            },
+            {
+                question: "¿Dónde se sitúa la punta del corazón en la proyección superficial?",
+                options: [
+                    "En el quinto espacio intercostal izquierdo",
+                    "En el tercer espacio intercostal derecho",
+                    "En el ángulo esternal medial",
+                    "En la apófisis xifoides medial"
+                ]
+            },
+            {
+                question: "¿Qué estructura separa la cavidad torácica de la cavidad abdominopélvica?",
+                options: [
+                    "El diafragma",
+                    "El esternón",
+                    "La columna vertebral",
+                    "Las costillas"
+                ]
+            }
+        ];
+
+        let questions = [];
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let answers = [];
+        let hasAnswered = false;
+
+        function shuffleArray(array) {
+            const newArray = [...array];
+            for (let i = newArray.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [newArray[i], newArray[j]] = [newArray[j], newArray[i]];
+            }
+            return newArray;
+        }
+
+        function prepareQuestions() {
+            questions = questionsData.map(q => {
+                const correctAnswer = q.options[0];
+                const shuffledOptions = shuffleArray(q.options);
+                return {
+                    question: q.question,
+                    options: shuffledOptions,
+                    correctIndex: shuffledOptions.indexOf(correctAnswer)
+                };
+            });
+        }
+
+        function startQuiz() {
+            prepareQuestions();
+            document.getElementById('startScreen').classList.add('hidden');
+            document.getElementById('quizContent').classList.remove('hidden');
+            document.getElementById('totalQuestions').textContent = questions.length;
+            renderQuestions();
+            showQuestion(0);
+        }
+
+        function renderQuestions() {
+            const container = document.getElementById('questionsContainer');
+            container.innerHTML = '';
+
+            questions.forEach((q, index) => {
+                const questionDiv = document.createElement('div');
+                questionDiv.className = 'question-container';
+                questionDiv.id = `question-${index}`;
+
+                let optionsHTML = '';
+                q.options.forEach((opt, optIndex) => {
+                    optionsHTML += `
+                        <div class="option" onclick="selectOption(${index}, ${optIndex})" data-index="${optIndex}">
+                            <span class="option-letter">${String.fromCharCode(97 + optIndex)}</span>
+                            <span class="option-text">${opt}</span>
+                        </div>
+                    `;
+                });
+
+                questionDiv.innerHTML = `
+                    <div class="question-number">Pregunta ${index + 1} de ${questions.length}</div>
+                    <div class="question-text">${q.question}</div>
+                    <div class="options">
+                        ${optionsHTML}
+                    </div>
+                    <div class="feedback" id="feedback-${index}">
+                        <strong id="feedback-title-${index}"></strong>
+                        <p id="feedback-text-${index}"></p>
+                    </div>
+                `;
+
+                container.appendChild(questionDiv);
+            });
+        }
+
+        function showQuestion(index) {
+            document.querySelectorAll('.question-container').forEach((el, i) => {
+                el.classList.toggle('active', i === index);
+            });
+
+            currentQuestionIndex = index;
+            hasAnswered = answers[index] !== undefined;
+            
+            updateProgress();
+            updateButtons();
+
+            // Restaurar estado si ya se respondió
+            if (hasAnswered) {
+                const q = questions[index];
+                const selectedOption = document.querySelector(`#question-${index} .option[data-index="${answers[index]}"]`);
+                const correctOption = document.querySelector(`#question-${index} .option[data-index="${q.correctIndex}"]`);
+                
+                document.querySelectorAll(`#question-${index} .option`).forEach(opt => opt.classList.add('disabled'));
+                
+                if (answers[index] === q.correctIndex) {
+                    selectedOption.classList.add('correct');
+                    showFeedback(index, true);
+                } else {
+                    selectedOption.classList.add('incorrect');
+                    correctOption.classList.add('correct');
+                    showFeedback(index, false);
+                }
+            }
+        }
+
+        function selectOption(questionIndex, optionIndex) {
+            if (answers[questionIndex] !== undefined) return;
+
+            const q = questions[questionIndex];
+            answers[questionIndex] = optionIndex;
+            hasAnswered = true;
+
+            const options = document.querySelectorAll(`#question-${questionIndex} .option`);
+            options.forEach(opt => opt.classList.add('disabled'));
+
+            const selectedOption = options[optionIndex];
+            const correctOption = options[q.correctIndex];
+
+            if (optionIndex === q.correctIndex) {
+                selectedOption.classList.add('correct');
+                score++;
+                showFeedback(questionIndex, true);
+            } else {
+                selectedOption.classList.add('incorrect');
+                correctOption.classList.add('correct');
+                showFeedback(questionIndex, false);
+            }
+
+            updateButtons();
+            updateProgress();
+        }
+
+        function showFeedback(index, isCorrect) {
+            const feedback = document.getElementById(`feedback-${index}`);
+            const title = document.getElementById(`feedback-title-${index}`);
+            const text = document.getElementById(`feedback-text-${index}`);
+
+            feedback.className = 'feedback show ' + (isCorrect ? 'correct' : 'incorrect');
+            title.textContent = isCorrect ? '✓ ¡Correcto!' : '✗ Incorrecto';
+            text.textContent = isCorrect 
+                ? 'Has seleccionado la respuesta correcta.' 
+                : `La respuesta correcta es la opción ${String.fromCharCode(97 + questions[index].correctIndex)}.`;
+        }
+
+        function updateProgress() {
+            const progress = ((currentQuestionIndex + 1) / questions.length) * 100;
+            document.getElementById('progressBar').style.width = progress + '%';
+            document.getElementById('currentQuestion').textContent = currentQuestionIndex + 1;
+        }
+
+        function updateButtons() {
+            document.getElementById('prevBtn').disabled = currentQuestionIndex === 0;
+            
+            const nextBtn = document.getElementById('nextBtn');
+            if (currentQuestionIndex === questions.length - 1) {
+                nextBtn.textContent = hasAnswered ? 'Ver Resultados' : 'Siguiente';
+                nextBtn.disabled = !hasAnswered && answers[currentQuestionIndex] === undefined;
+            } else {
+                nextBtn.textContent = 'Siguiente';
+                nextBtn.disabled = !hasAnswered;
+            }
+        }
+
+        function nextQuestion() {
+            if (currentQuestionIndex < questions.length - 1) {
+                showQuestion(currentQuestionIndex + 1);
+            } else {
+                showResults();
+            }
+        }
+
+        function previousQuestion() {
+            if (currentQuestionIndex > 0) {
+                showQuestion(currentQuestionIndex - 1);
+            }
+        }
+
+        function showResults() {
+            document.getElementById('quizContent').classList.add('hidden');
+            document.getElementById('endScreen').classList.remove('hidden');
+
+            const percentage = Math.round((score / questions.length) * 100);
+            
+            document.getElementById('finalScore').textContent = score + '/' + questions.length;
+            document.getElementById('correctAnswers').textContent = score;
+            document.getElementById('percentage').textContent = percentage + '%';
+
+            let message = '';
+            if (percentage >= 90) {
+                message = '¡Excelente! Dominas perfectamente la anatomía y las estructuras corporales. 🌟';
+            } else if (percentage >= 70) {
+                message = '¡Muy bien! Tienes un buen conocimiento de la materia, pero aún puedes mejorar. 📚';
+            } else if (percentage >= 50) {
+                message = 'Aprobado, pero te recomiendo repasar los conceptos más importantes. 💪';
+            } else {
+                message = 'Necesitas estudiar más. ¡No te rindes, repasa el material e inténtalo de nuevo! 📖';
+            }
+            
+            document.getElementById('finalMessage').textContent = message;
+        }
+
+        function restartQuiz() {
+            currentQuestionIndex = 0;
+            score = 0;
+            answers = [];
+            hasAnswered = false;
+            
+            document.getElementById('endScreen').classList.add('hidden');
+            document.getElementById('startScreen').classList.remove('hidden');
+        }
+
+        // Navegación con teclado
+        document.addEventListener('keydown', (e) => {
+            if (document.getElementById('quizContent').classList.contains('hidden')) return;
+            
+            if (e.key === 'ArrowRight' && !document.getElementById('nextBtn').disabled) {
+                nextQuestion();
+            } else if (e.key === 'ArrowLeft' && !document.getElementById('prevBtn').disabled) {
+                previousQuestion();
+            }
+        });
+    </script>
+</body>
+</html>
